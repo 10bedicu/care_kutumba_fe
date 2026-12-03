@@ -1,29 +1,47 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import React from "react";
 
-export default function EmptyState({
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+
+export interface EmptyStateProps {
+  icon?: React.ReactNode;
+  title: string;
+  description?: React.ReactNode;
+  action?: React.ReactNode;
+  className?: string;
+}
+
+/**
+ * Empty state component to display when there is no data to show.
+ *
+ * @param icon - Optional Lucide icon,
+ *               eg. `<LucideIcon className="text-primary size-6" />`
+ * @param title - The title of the empty state
+ * @param description - Optional description providing more context. A string or inline content, such as a shortcut hint.
+ * @param action - Optional action element (e.g., button) to prompt user action
+ * @param className - Optional additional class names for styling
+ */
+export function EmptyState({
+  icon,
   title,
   description,
-}: {
-  title: string;
-  description: string;
-}) {
+  action,
+  className,
+}: EmptyStateProps) {
   return (
-    <div className="w-full rounded-lg bg-muted/50 py-5 flex flex-col items-center justify-center text-center space-y-4 bg-gray-100">
-      <div className="bg-white shadow-sm rounded-lg p-4 grid grid-cols-2 gap-2 w-40">
-        {/* Left column */}
-        <Skeleton className="h-3 w-full rounded-md" />
-        <Skeleton className="h-3 w-full rounded-md" />
-        <Skeleton className="h-3 w-full rounded-md" />
-
-        {/* Right column */}
-        <Skeleton className="h-3 w-full rounded-md" />
-        <Skeleton className="h-3 w-full rounded-md" />
-        <Skeleton className="h-3 w-full rounded-md" />
-      </div>
-      <div className="space-y-1">
-        <h3 className="text-base font-semibold">{title}</h3>
-        <p className="text-sm text-gray-600">{description}</p>
-      </div>
-    </div>
+    <Empty className={className}>
+      <EmptyHeader>
+        {icon && <EmptyMedia variant="icon">{icon}</EmptyMedia>}
+        <EmptyTitle>{title}</EmptyTitle>
+        {description && <EmptyDescription>{description}</EmptyDescription>}
+      </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
+    </Empty>
   );
 }
