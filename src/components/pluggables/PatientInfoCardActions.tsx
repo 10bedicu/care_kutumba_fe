@@ -265,7 +265,7 @@ async function syncTagsAndIdentifiers(patientId: string, plan: SyncPlan) {
 
   if (plan.tagsToAdd.length > 0) {
     await mutate(patientApis.setInstanceTags, { pathParams })({
-      tags: plan.tagsToAdd,
+      tags: plan.tagsToAdd.map((tag) => ({ tag })),
     });
   }
 
@@ -278,7 +278,7 @@ async function syncTagsAndIdentifiers(patientId: string, plan: SyncPlan) {
 
   if (plan.tagsToRemove.length > 0) {
     await mutate(patientApis.removeInstanceTags, { pathParams })({
-      tags: plan.tagsToRemove,
+      tags: plan.tagsToRemove.map((tag) => ({ tag })),
     });
   }
 }

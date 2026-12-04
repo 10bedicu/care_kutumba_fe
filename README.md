@@ -41,7 +41,8 @@ page.
 ## UI and styling
 
 The plugin follows the CARE design system (CareUI) and requires care_fe 3.1 or
-later.
+later. Sync also requires a CARE 3.1 backend: tags are sent in the 3.1 request
+shape (`{ tag }` objects), which earlier backends reject.
 
 - `src/components/ui/` holds copies of care_fe's CareUI primitives (built on
   `@base-ui/react`). When care_fe updates a primitive, copy it again and keep
