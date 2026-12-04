@@ -1,23 +1,33 @@
-@config '../tailwind.config.js';
+/*
+ * Care Kutumba styles (care_fe >= 3.1).
+ *
+ * Utilities are scoped to `.care-kutumba-fe-container` so they can neither
+ * reorder nor override the host's. Every plugin root (`KutumbaScope`) and
+ * every portal (`components/ui`) carries that class. Theme values come from
+ * the host; see `careui.css`.
+ */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme) theme(reference);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./careui.css";
 
 .care-kutumba-fe-container {
-  @import "tailwindcss";
+  @import "tailwindcss/utilities.css" layer(utilities);
 }
 
 /*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+ * The host restyles a CareUI slot globally (care_fe/src/style/index.css).
+ * Scoped utilities outrank that rule, so it is repeated here.
+ */
+@layer utilities {
+  .care-kutumba-fe-container {
+    /* Standalone inputs sit on the background; input groups own their surface. */
+    .bg-transparent:where(input[data-slot="input"]):not(
+        :where(.group\/input-group *)
+      ) {
+      @apply bg-background;
+    }
   }
 }
