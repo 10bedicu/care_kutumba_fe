@@ -56,7 +56,7 @@ interface ChangeRow {
   field: string;
   current: string | null;
   incoming: string;
-  kind: "added" | "updated";
+  kind: "added" | "updated" | "removed";
   /** When true, render the value as a tag-style badge instead of mono identifier text. */
   isTag?: boolean;
 }
@@ -191,6 +191,15 @@ function computeSyncPreview(
         isTag: true,
       });
     }
+  } else if (currentRationTags.length > 0) {
+    // No tag for this card type, so the plan below removes the current one.
+    changes.push({
+      field: "Ration Card Type",
+      current: currentRationTags.map((t) => t.display).join(", "),
+      incoming: "None",
+      kind: "removed",
+      isTag: true,
+    });
   }
 
   // Identifiers — RC number, health ID, education ID
@@ -469,7 +478,7 @@ const PatientInfoCardActions: FC<PatientInfoCardActionsProps> = ({
                                   {c.field}
                                 </span>
                                 <span className="flex flex-1 flex-wrap items-center gap-2">
-                                  {c.kind === "updated" && (
+                                  {c.kind !== "added" && (
                                     <>
                                       <ValueText
                                         value={c.current ?? ""}
@@ -481,7 +490,7 @@ const PatientInfoCardActions: FC<PatientInfoCardActionsProps> = ({
                                   )}
                                   <ValueText
                                     value={c.incoming}
-                                    isTag={c.isTag}
+                                    isTag={c.isTag && c.kind !== "removed"}
                                   />
                                 </span>
                               </li>
