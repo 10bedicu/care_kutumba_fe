@@ -38,6 +38,24 @@ For full setup, environment variables, and host integration steps, see the
 [Care Kutumba FE — Dev Setup](https://openhealthcarenetwork.atlassian.net/wiki/spaces/CPLUG/pages/45252655/Care+Kutumba+FE+dev+setup)
 page.
 
+## Configuration
+
+Each setting is read from two places, in this order:
+
+1. The plug's `config` in care_fe's App Setup. No rebuild is needed.
+
+   ```json
+   "config": {
+     "REACT_KUTUMBA_BPL_TAG_ID": "<tag id>",
+     "REACT_KUTUMBA_AUTO_SUBMIT_ON_FILL": true
+   }
+   ```
+
+2. The build-time `.env` file. See `.env.example` for the keys.
+
+An empty value in App Setup falls back to `.env`. The plug must be registered
+as `care_kutumba_fe`.
+
 ## UI and styling
 
 The plugin follows the CARE design system (CareUI) and requires care_fe 3.1 or

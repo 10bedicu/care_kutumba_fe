@@ -19,18 +19,19 @@ type EnvKey =
   | "REACT_KUTUMBA_AUTO_SUBMIT_ON_FILL";
 
 function readConfig(key: EnvKey): string | undefined {
+  // App Setup stores JSON, so a value can be a boolean or a number.
   const runtime = (
     window as Window & {
       __CARE_PLUGIN_RUNTIME__?: {
         meta?: {
-          care_kutumba_fe?: { config?: Record<string, string | undefined> };
+          care_kutumba_fe?: { config?: Record<string, unknown> };
         };
       };
     }
   ).__CARE_PLUGIN_RUNTIME__?.meta?.care_kutumba_fe?.config;
 
   const runtimeValue = runtime?.[key];
-  if (runtimeValue !== undefined && runtimeValue !== "") return runtimeValue;
+  if (runtimeValue != null && runtimeValue !== "") return String(runtimeValue);
 
   const buildValue = (import.meta.env as Record<string, string | undefined>)[
     key
