@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Loader2, RefreshCw } from "lucide-react";
+import { ArrowRight, RefreshCw, TriangleAlert } from "lucide-react";
 import { FC, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -13,6 +13,7 @@ import {
   parseKutumbaDate,
 } from "@/lib/kutumba-mappings";
 import { mutate } from "@/lib/request";
+import { cn } from "@/lib/utils";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -25,8 +26,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 
+import { KutumbaScope } from "@/components/KutumbaScope";
 import FillFromKutumbaSheet from "@/components/kutumba/FillFromKutumbaSheet";
 
 import { patientApis } from "@/apis/kutumba";
@@ -50,7 +56,7 @@ interface ChangeRow {
   field: string;
   current: string | null;
   incoming: string;
-  kind: "added" | "updated";
+  kind: "added" | "updated" | "removed";
   /** When true, render the value as a tag-style badge instead of mono identifier text. */
   isTag?: boolean;
 }
@@ -186,6 +192,15 @@ function computeSyncPreview(
         isTag: true,
       });
     }
+  } else if (currentRationTags.length > 0) {
+    // No tag for this card type, so the plan below removes the current one.
+    changes.push({
+      field: "Ration Card Type",
+      current: currentRationTags.map((t) => t.display).join(", "),
+      incoming: "None",
+      kind: "removed",
+      isTag: true,
+    });
   }
 
   // Identifiers — RC number, health ID, education ID
@@ -261,7 +276,7 @@ async function syncTagsAndIdentifiers(patientId: string, plan: SyncPlan) {
 
   if (plan.tagsToAdd.length > 0) {
     await mutate(patientApis.setInstanceTags, { pathParams })({
-      tags: plan.tagsToAdd,
+      tags: plan.tagsToAdd.map((tag) => ({ tag })),
     });
   }
 
@@ -274,7 +289,7 @@ async function syncTagsAndIdentifiers(patientId: string, plan: SyncPlan) {
 
   if (plan.tagsToRemove.length > 0) {
     await mutate(patientApis.removeInstanceTags, { pathParams })({
-      tags: plan.tagsToRemove,
+      tags: plan.tagsToRemove.map((tag) => ({ tag })),
     });
   }
 }
@@ -285,11 +300,7 @@ const ValueText: FC<{
   muted?: boolean;
 }> = ({ value, isTag, muted }) => {
   if (isTag) {
-    // Match care_fe `Badge` (variant=secondary, size=sm). Render each
-    // comma-separated value as its own badge.
-    const badgeClass = muted
-      ? "inline-flex items-center rounded-md border border-gray-300 bg-gray-100 px-2.5 py-px text-sm font-medium text-gray-500"
-      : "inline-flex items-center rounded-md border border-gray-300 bg-gray-100 px-2.5 py-px text-sm font-medium text-gray-900";
+    // Render each comma-separated value as its own badge.
     const parts = value
       .split(",")
       .map((v) => v.trim())
@@ -297,20 +308,23 @@ const ValueText: FC<{
     return (
       <span className="inline-flex flex-wrap items-center gap-1">
         {parts.map((p) => (
-          <span key={p} className={badgeClass}>
+          <Badge
+            key={p}
+            variant="secondary"
+            className={muted ? "text-soft-foreground" : undefined}
+          >
             {p}
-          </span>
+          </Badge>
         ))}
       </span>
     );
   }
   return (
     <span
-      className={
-        muted
-          ? "text-sm text-gray-500 font-medium"
-          : "text-sm text-gray-900 font-medium"
-      }
+      className={cn(
+        "text-sm font-medium",
+        muted ? "text-muted-foreground" : "text-foreground",
+      )}
     >
       {value}
     </span>
@@ -363,203 +377,204 @@ const PatientInfoCardActions: FC<PatientInfoCardActionsProps> = ({
   };
 
   return (
-    <div className={`care-kutumba-fe-container ${className ?? ""}`}>
-      <Button
-        type="button"
-        variant="outline"
-        className="text-primary border-primary"
-        onClick={() => setSheetOpen(true)}
-        disabled={syncMutation.isPending}
-      >
-        {syncMutation.isPending ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <RefreshCw className="size-4" />
-        )}
-        Sync from Kutumba
-      </Button>
+    <KutumbaScope>
+      <div className={className}>
+        <Button
+          type="button"
+          variant="outline_primary"
+          onClick={() => setSheetOpen(true)}
+          disabled={syncMutation.isPending}
+        >
+          {syncMutation.isPending ? <Spinner /> : <RefreshCw />}
+          Sync from Kutumba
+        </Button>
 
-      <FillFromKutumbaSheet
-        key={sheetInstanceId}
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        onMemberSelect={handleMemberSelect}
-        title="Sync from Kutumba"
-        confirmLabel="Sync Patient"
-      />
+        <FillFromKutumbaSheet
+          key={sheetInstanceId}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          onMemberSelect={handleMemberSelect}
+          title="Sync from Kutumba"
+          confirmLabel="Sync Patient"
+        />
 
-      <AlertDialog
-        open={pendingMember !== null && !syncMutation.isPending}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingMember(null);
-          }
-        }}
-      >
-        <AlertDialogContent className="max-w-xl">
-          {pendingMember &&
-            (() => {
-              const { changes, identityMismatches } = computeSyncPreview(
-                patient,
-                pendingMember,
-              );
-              const hasChanges = changes.length > 0;
-              const needsIdentityConfirm = identityMismatches.length > 0;
-              const confirmDisabled =
-                !hasChanges || (needsIdentityConfirm && !identityVerified);
-              const confirmLabel = hasChanges
-                ? `Apply ${changes.length} change${changes.length === 1 ? "" : "s"}`
-                : "No changes";
+        <AlertDialog
+          open={pendingMember !== null && !syncMutation.isPending}
+          onOpenChange={(open) => {
+            if (!open) {
+              setPendingMember(null);
+            }
+          }}
+        >
+          <AlertDialogContent className="data-[size=default]:sm:max-w-xl">
+            {pendingMember &&
+              (() => {
+                const { changes, identityMismatches } = computeSyncPreview(
+                  patient,
+                  pendingMember,
+                );
+                const hasChanges = changes.length > 0;
+                const needsIdentityConfirm = identityMismatches.length > 0;
+                const confirmDisabled =
+                  !hasChanges || (needsIdentityConfirm && !identityVerified);
+                const confirmLabel = hasChanges
+                  ? `Apply ${changes.length} change${changes.length === 1 ? "" : "s"}`
+                  : "No changes";
 
-              return (
-                <>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      Sync ration card details from Kutumba
-                    </AlertDialogTitle>
-                    <AlertDialogDescription className="sr-only">
-                      Review the ration card tag and identifier changes that
-                      will be applied to this patient before confirming.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
+                return (
+                  <>
+                    {/* The dialog's gap already spaces the body from the header. */}
+                    <AlertDialogHeader className="pb-0 md:pb-0">
+                      <AlertDialogTitle>
+                        Sync ration card details from Kutumba
+                      </AlertDialogTitle>
+                      <AlertDialogDescription className="sr-only">
+                        Review the ration card tag and identifier changes that
+                        will be applied to this patient before confirming.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
 
-                  <div className="max-h-[60vh] space-y-4 overflow-y-auto">
-                    <div className="text-sm text-gray-600 dark:text-gray-400">
-                      Source: <strong>{pendingMember.name}</strong>
-                      {pendingMember.rc_number && (
-                        <>
-                          {" "}
-                          &middot; RC{" "}
-                          <span className="font-mono">
-                            {pendingMember.rc_number}
-                          </span>
-                        </>
+                    <div className="max-h-[60vh] space-y-4 overflow-y-auto px-4 md:px-6">
+                      <div className="text-muted-foreground text-sm">
+                        Source:{" "}
+                        <strong className="text-foreground">
+                          {pendingMember.name}
+                        </strong>
+                        {pendingMember.rc_number && (
+                          <>
+                            {" "}
+                            &middot; RC{" "}
+                            <span className="font-mono">
+                              {pendingMember.rc_number}
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Section 1: what will actually change */}
+                      <section
+                        aria-labelledby="kutumba-sync-changes-heading"
+                        className="border-primary/30 bg-primary/5 rounded-md border p-3"
+                      >
+                        <h3
+                          id="kutumba-sync-changes-heading"
+                          className="text-primary flex items-center gap-2 text-sm font-semibold"
+                        >
+                          <RefreshCw className="size-4" />
+                          What will change
+                        </h3>
+
+                        {!hasChanges ? (
+                          <p className="text-muted-foreground mt-2 text-sm">
+                            This patient is already in sync with Kutumba. No
+                            changes will be made.
+                          </p>
+                        ) : (
+                          <ul className="mt-3 space-y-2">
+                            {changes.map((c) => (
+                              <li
+                                key={c.field}
+                                className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3"
+                              >
+                                <span className="text-muted-foreground min-w-32 text-sm font-medium">
+                                  {c.field}
+                                </span>
+                                <span className="flex flex-1 flex-wrap items-center gap-2">
+                                  {c.kind !== "added" && (
+                                    <>
+                                      <ValueText
+                                        value={c.current ?? ""}
+                                        isTag={c.isTag}
+                                        muted
+                                      />
+                                      <ArrowRight className="text-muted-foreground size-3.5" />
+                                    </>
+                                  )}
+                                  <ValueText
+                                    value={c.incoming}
+                                    isTag={c.isTag && c.kind !== "removed"}
+                                  />
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </section>
+
+                      {/* Section 2: identity verification (only when there are
+                          actual changes to apply AND identity differs) */}
+                      {hasChanges && needsIdentityConfirm && (
+                        <Alert variant="warning">
+                          <TriangleAlert />
+                          <AlertTitle>Details don't match</AlertTitle>
+                          <AlertDescription className="col-span-2 col-start-1 mt-2">
+                            <table className="w-full text-sm">
+                              <thead>
+                                <tr className="border-b border-current/20 bg-current/5 text-left text-xs tracking-wide uppercase">
+                                  <th className="px-3 py-2 font-semibold">
+                                    Field
+                                  </th>
+                                  <th className="px-3 py-2 font-semibold">
+                                    Patient record
+                                  </th>
+                                  <th className="px-3 py-2 font-semibold">
+                                    Kutumba
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {identityMismatches.map((m) => (
+                                  <tr
+                                    key={m.field}
+                                    className="border-b border-current/15 last:border-0"
+                                  >
+                                    <td className="px-3 py-2 font-medium">
+                                      {m.field}
+                                    </td>
+                                    <td className="px-3 py-2">{m.patient}</td>
+                                    <td className="px-3 py-2">{m.kutumba}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+
+                            <Label className="mt-3 cursor-pointer">
+                              <Checkbox
+                                size="md"
+                                checked={identityVerified}
+                                onCheckedChange={(checked) =>
+                                  setIdentityVerified(checked)
+                                }
+                              />
+                              I've verified this is the correct person
+                            </Label>
+                          </AlertDescription>
+                        </Alert>
                       )}
                     </div>
 
-                    {/* Section 1: what will actually change */}
-                    <section
-                      aria-labelledby="kutumba-sync-changes-heading"
-                      className="rounded-md border border-primary/30 bg-primary/5 p-3"
-                    >
-                      <h3
-                        id="kutumba-sync-changes-heading"
-                        className="flex items-center gap-2 text-sm font-semibold text-primary"
-                      >
-                        <RefreshCw className="size-4" />
-                        What will change
-                      </h3>
-
-                      {!hasChanges ? (
-                        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                          This patient is already in sync with Kutumba. No
-                          changes will be made.
-                        </p>
+                    <AlertDialogFooter>
+                      {hasChanges ? (
+                        <>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={handleConfirmSync}
+                            disabled={confirmDisabled}
+                          >
+                            {confirmLabel}
+                          </AlertDialogAction>
+                        </>
                       ) : (
-                        <ul className="mt-3 space-y-2">
-                          {changes.map((c) => (
-                            <li
-                              key={c.field}
-                              className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3"
-                            >
-                              <span className="min-w-32 text-sm font-medium text-gray-700 dark:text-gray-300">
-                                {c.field}
-                              </span>
-                              <span className="flex flex-1 flex-wrap items-center gap-2">
-                                {c.kind === "updated" && (
-                                  <>
-                                    <ValueText
-                                      value={c.current ?? ""}
-                                      isTag={c.isTag}
-                                      muted
-                                    />
-                                    <ArrowRight className="size-3.5 text-gray-400" />
-                                  </>
-                                )}
-                                <ValueText value={c.incoming} isTag={c.isTag} />
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
+                        <AlertDialogCancel>Close</AlertDialogCancel>
                       )}
-                    </section>
-
-                    {/* Section 2: identity verification (only when there are
-                        actual changes to apply AND identity differs) */}
-                    {hasChanges && needsIdentityConfirm && (
-                      <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50">
-                        <AlertTitle className="col-start-1 col-span-2 flex items-center gap-2 text-sm font-semibold">
-                          <AlertTriangle className="size-4" />
-                          Details don't match
-                        </AlertTitle>
-                        <AlertDescription className="col-span-2 col-start-1 mt-2 text-amber-900 dark:text-amber-50">
-                          <table className="w-full text-sm">
-                            <thead>
-                              <tr className="border-b border-amber-300/60 text-left text-xs uppercase tracking-wide text-amber-900/70 bg-amber-100">
-                                <th className="px-3 py-2 font-semibold">
-                                  Field
-                                </th>
-                                <th className="px-3 py-2 font-semibold">
-                                  Patient record
-                                </th>
-                                <th className="px-3 py-2 font-semibold">
-                                  Kutumba
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {identityMismatches.map((m) => (
-                                <tr
-                                  key={m.field}
-                                  className="border-b border-amber-200/60 last:border-0 dark:border-amber-800/40"
-                                >
-                                  <td className="px-3 py-2 font-medium">
-                                    {m.field}
-                                  </td>
-                                  <td className="px-3 py-2">{m.patient}</td>
-                                  <td className="px-3 py-2">{m.kutumba}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-
-                          <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-amber-900 dark:text-amber-50">
-                            <input
-                              type="checkbox"
-                              className="size-4 rounded border-amber-400 text-primary focus:ring-primary"
-                              checked={identityVerified}
-                              onChange={(e) =>
-                                setIdentityVerified(e.target.checked)
-                              }
-                            />
-                            I've verified this is the correct person
-                          </label>
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                  </div>
-
-                  <AlertDialogFooter>
-                    {hasChanges ? (
-                      <>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={handleConfirmSync}
-                          disabled={confirmDisabled}
-                        >
-                          {confirmLabel}
-                        </AlertDialogAction>
-                      </>
-                    ) : (
-                      <AlertDialogCancel>Close</AlertDialogCancel>
-                    )}
-                  </AlertDialogFooter>
-                </>
-              );
-            })()}
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+                    </AlertDialogFooter>
+                  </>
+                );
+              })()}
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </KutumbaScope>
   );
 };
 

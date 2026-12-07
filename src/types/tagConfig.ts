@@ -15,3 +15,10 @@ export interface TagConfigListResponse {
   count: number;
   results: TagConfig[];
 }
+
+/**
+ * One tag in a set/remove tags request.
+ */
+export interface TagSetRequest {
+  tag: string;
+}

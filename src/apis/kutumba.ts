@@ -2,6 +2,7 @@ import { HttpMethod, apiRoutes, mutate } from "@/lib/request";
 
 import type { KutumbaLookupResponse } from "@/types/kutumba";
 import type { PatientRead } from "@/types/patient";
+import type { TagSetRequest } from "@/types/tagConfig";
 
 const kutumbaRoutes = apiRoutes({
   lookupByRcNumber: {
@@ -16,13 +17,13 @@ const patientRoutes = apiRoutes({
   setInstanceTags: {
     method: HttpMethod.POST,
     path: "/api/v1/patient/{id}/set_instance_tags/",
-    TRequest: {} as { tags: string[] },
+    TRequest: {} as { tags: TagSetRequest[] },
     TResponse: {} as PatientRead,
   },
   removeInstanceTags: {
     method: HttpMethod.POST,
     path: "/api/v1/patient/{id}/remove_instance_tags/",
-    TRequest: {} as { tags: string[] },
+    TRequest: {} as { tags: TagSetRequest[] },
     TResponse: {} as PatientRead,
   },
   updateIdentifier: {

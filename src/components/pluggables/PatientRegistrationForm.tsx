@@ -13,6 +13,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 
+import { KutumbaScope } from "@/components/KutumbaScope";
 import FillFromKutumbaSheet from "@/components/kutumba/FillFromKutumbaSheet";
 
 import { kutumbaConfig } from "@/config";
@@ -178,26 +179,28 @@ const PatientRegistrationForm: FC<PatientRegistrationFormProps> = ({
   if (patientId) return null;
 
   return (
-    <div className="care-kutumba-fe-container flex justify-end w-full">
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full text-primary border-primary"
-        onClick={() => setSheetOpen(true)}
-      >
-        <Users className="size-4" />
-        Fill from Kutumba
-      </Button>
+    <KutumbaScope>
+      <div className="flex w-full justify-end">
+        <Button
+          type="button"
+          variant="outline_primary"
+          className="w-full"
+          onClick={() => setSheetOpen(true)}
+        >
+          <Users />
+          Fill from Kutumba
+        </Button>
 
-      <FillFromKutumbaSheet
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        onMemberSelect={handleMemberSelect}
-        confirmLabel={
-          kutumbaConfig.autoSubmitOnFill ? "Register Patient" : "Fill Form"
-        }
-      />
-    </div>
+        <FillFromKutumbaSheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          onMemberSelect={handleMemberSelect}
+          confirmLabel={
+            kutumbaConfig.autoSubmitOnFill ? "Register Patient" : "Fill Form"
+          }
+        />
+      </div>
+    </KutumbaScope>
   );
 };
 

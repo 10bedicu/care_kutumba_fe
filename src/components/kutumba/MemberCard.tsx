@@ -1,9 +1,10 @@
 import { Check, User } from "lucide-react";
 import { FC } from "react";
 
+import { RC_TYPE_TO_DISPLAY_NAME } from "@/lib/kutumba-mappings";
 import { cn } from "@/lib/utils";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 import type { KutumbaMember } from "@/types/kutumba";
 
@@ -16,57 +17,61 @@ interface MemberCardProps {
 const MemberCard: FC<MemberCardProps> = ({ member, selected, onSelect }) => {
   const genderLabel =
     { M: "Male", F: "Female", O: "Other" }[member.gender] ?? member.gender;
+  const rcType = member.rc_type?.trim().toUpperCase();
+  const rcTypeLabel = rcType && (RC_TYPE_TO_DISPLAY_NAME[rcType] ?? rcType);
 
   return (
-    <Card
-      className={cn(
-        "cursor-pointer transition-all hover:border-primary-500",
-        selected
-          ? "border-2 border-primary-700 bg-primary-50 dark:border-primary-400 dark:bg-primary-950"
-          : "border border-gray-200",
-      )}
+    <button
+      type="button"
+      aria-pressed={selected}
       onClick={onSelect}
+      className={cn(
+        "bg-card text-card-foreground hover:border-primary-500 focus-visible:outline-ring flex w-full items-start gap-3 rounded-lg border p-4 text-left text-sm shadow-xs outline-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
+        selected
+          ? "border-primary bg-primary/5 ring-primary ring-1"
+          : "border-border",
+      )}
     >
-      <CardContent className="flex items-start gap-3 p-4">
-        <div
-          className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800",
-            selected && "bg-primary-100 dark:bg-primary-900",
-          )}
-        >
-          {selected ? (
-            <Check className="h-5 w-5 text-primary-700 dark:text-primary-400" />
-          ) : (
-            <User className="h-5 w-5 text-gray-500 dark:text-gray-400" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-gray-900 dark:text-gray-50">
-              {member.name}
-            </p>
-            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-md [&>svg]:size-5",
+          selected
+            ? "bg-primary-100 text-primary-800 dark:bg-primary-400/15 dark:text-primary-300"
+            : "bg-muted text-muted-foreground",
+        )}
+      >
+        {selected ? <Check /> : <User />}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex items-start justify-between gap-2">
+          <span className="text-foreground min-w-0 font-semibold break-words">
+            {member.name}
+          </span>
+          {member.relation_name && (
+            <Badge variant="secondary" size="sm">
               {member.relation_name}
+            </Badge>
+          )}
+        </span>
+        <span className="text-muted-foreground grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs">
+          {member.date_of_birth && <span>DOB: {member.date_of_birth}</span>}
+          {member.gender && <span>Gender: {genderLabel}</span>}
+          {member.mobile_no && <span>Mobile: {member.mobile_no}</span>}
+          {member.rc_number && <span>RC: {member.rc_number}</span>}
+          {rcTypeLabel && <span>Card type: {rcTypeLabel}</span>}
+          {member.pincode && <span>Pincode: {member.pincode}</span>}
+          {member.health_id && (
+            <span className="col-span-2">Health ID: {member.health_id}</span>
+          )}
+          {member.education_id && (
+            <span className="col-span-2">
+              Education ID: {member.education_id}
             </span>
-          </div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
-            {member.date_of_birth && <span>DOB: {member.date_of_birth}</span>}
-            {member.gender && <span>Gender: {genderLabel}</span>}
-            {member.mobile_no && <span>Mobile: {member.mobile_no}</span>}
-            {member.rc_number && <span>RC: {member.rc_number}</span>}
-            {member.pincode && <span>Pincode: {member.pincode}</span>}
-            {member.health_id && (
-              <span className="col-span-2">Health ID: {member.health_id}</span>
-            )}
-            {member.education_id && (
-              <span className="col-span-2">
-                Education ID: {member.education_id}
-              </span>
-            )}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+          )}
+        </span>
+      </span>
+    </button>
   );
 };
 
