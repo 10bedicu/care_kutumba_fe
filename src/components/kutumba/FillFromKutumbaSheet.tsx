@@ -2,13 +2,14 @@ import { useMutation } from "@tanstack/react-query";
 import { CircleAlert, Search, Users } from "lucide-react";
 import { FC, useState } from "react";
 
+import { RC_NUMBER_LENGTH } from "@/lib/constants";
 import { parseHttpError } from "@/lib/errors";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetBody,
@@ -53,9 +54,11 @@ const FillFromKutumbaSheet: FC<FillFromKutumbaSheetProps> = ({
     },
   });
 
+  const isRcNumberComplete = rcNumber.length === RC_NUMBER_LENGTH;
+
   const handleSearch = () => {
-    if (!rcNumber.trim()) return;
-    lookupMutation.mutate({ rc_number: rcNumber.trim() });
+    if (!isRcNumberComplete || lookupMutation.isPending) return;
+    lookupMutation.mutate({ rc_number: rcNumber });
   };
 
   const handleConfirm = () => {
@@ -85,27 +88,42 @@ const FillFromKutumbaSheet: FC<FillFromKutumbaSheetProps> = ({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="shrink-0 space-y-2 px-4 pt-4">
-          <Label htmlFor="rc-number">Ration Card Number</Label>
-          <div className="flex gap-2">
+        <Field className="shrink-0 px-4 pt-4">
+          <FieldLabel htmlFor="rc-number">Ration Card Number</FieldLabel>
+          <Field orientation="horizontal">
             <Input
               id="rc-number"
+              inputMode="numeric"
               placeholder="Enter Ration Card number"
+              aria-describedby="rc-number-hint"
               value={rcNumber}
-              onChange={(e) => setRcNumber(e.target.value)}
+              onChange={(e) =>
+                setRcNumber(
+                  e.target.value.replace(/\D/g, "").slice(0, RC_NUMBER_LENGTH),
+                )
+              }
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleSearch();
               }}
             />
             <Button
               onClick={handleSearch}
-              disabled={!rcNumber.trim() || lookupMutation.isPending}
+              disabled={!isRcNumberComplete || lookupMutation.isPending}
             >
               {lookupMutation.isPending ? <Spinner /> : <Search />}
               Search
             </Button>
-          </div>
-        </div>
+          </Field>
+          <FieldDescription
+            id="rc-number-hint"
+            className="flex justify-between gap-2"
+          >
+            <span>{RC_NUMBER_LENGTH}-digit number</span>
+            <span className="tabular-nums">
+              {rcNumber.length}/{RC_NUMBER_LENGTH}
+            </span>
+          </FieldDescription>
+        </Field>
 
         <SheetBody>
           <div className="space-y-3">

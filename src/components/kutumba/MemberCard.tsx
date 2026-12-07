@@ -1,6 +1,7 @@
 import { Check, User } from "lucide-react";
 import { FC } from "react";
 
+import { RC_TYPE_TO_DISPLAY_NAME } from "@/lib/kutumba-mappings";
 import { cn } from "@/lib/utils";
 
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,8 @@ interface MemberCardProps {
 const MemberCard: FC<MemberCardProps> = ({ member, selected, onSelect }) => {
   const genderLabel =
     { M: "Male", F: "Female", O: "Other" }[member.gender] ?? member.gender;
+  const rcType = member.rc_type?.trim().toUpperCase();
+  const rcTypeLabel = rcType && (RC_TYPE_TO_DISPLAY_NAME[rcType] ?? rcType);
 
   return (
     <button
@@ -41,8 +44,8 @@ const MemberCard: FC<MemberCardProps> = ({ member, selected, onSelect }) => {
         {selected ? <Check /> : <User />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-center justify-between gap-2">
-          <span className="text-foreground truncate font-semibold">
+        <span className="flex items-start justify-between gap-2">
+          <span className="text-foreground min-w-0 font-semibold break-words">
             {member.name}
           </span>
           {member.relation_name && (
@@ -56,6 +59,7 @@ const MemberCard: FC<MemberCardProps> = ({ member, selected, onSelect }) => {
           {member.gender && <span>Gender: {genderLabel}</span>}
           {member.mobile_no && <span>Mobile: {member.mobile_no}</span>}
           {member.rc_number && <span>RC: {member.rc_number}</span>}
+          {rcTypeLabel && <span>Card type: {rcTypeLabel}</span>}
           {member.pincode && <span>Pincode: {member.pincode}</span>}
           {member.health_id && (
             <span className="col-span-2">Health ID: {member.health_id}</span>

@@ -6,6 +6,14 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   envPrefix: "REACT_",
+  experimental: {
+    // Point preload hints at the plugin's server, not the host page.
+    renderBuiltUrl(_filename, { hostType }) {
+      if (hostType === "js") {
+        return { relative: true };
+      }
+    },
+  },
   plugins: [
     federation({
       name: "care_kutumba_fe",
